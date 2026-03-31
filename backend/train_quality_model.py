@@ -1,9 +1,10 @@
 import json
 import os
 import numpy as np
-from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import RandomForestClassifier 
 from sklearn.preprocessing import StandardScaler
 from sklearn.model_selection import train_test_split
+import joblib
 
 from ppg_features import extract_ppg_features
 
@@ -32,8 +33,10 @@ def main():
     )
     scaler = StandardScaler()
     X_train_scaled = scaler.fit_transform(X_train)
-    model = LogisticRegression(max_iter=500)
+
+    model = RandomForestClassifier(n_estimators=100, random_state=42)
     model.fit(X_train_scaled, y_train)
+
     score = model.score(scaler.transform(X_test), y_test)
     print(f"Test accuracy: {score:.2f}")
     try:

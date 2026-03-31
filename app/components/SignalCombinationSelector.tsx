@@ -1,12 +1,14 @@
 'use client';
 
 /* Assignment: Add at least three more modes (e.g. redOnly, greenOnly, 2xG-R-B) in type and OPTIONS (Additional Work 3). */
-export type SignalCombinationMode = 'default';
+export type SignalCombinationMode = 'default' | 'redOnly' | 'greenOnly' | '2xG-R-B';
 
-const SIGNAL_COMBINATION_OPTIONS: {
-  value: SignalCombinationMode;
-  label: string;
-}[] = [{ value: 'default', label: 'Default (2R−G−B)' }];
+const SIGNAL_COMBINATION_OPTIONS: { value: SignalCombinationMode; label: string }[] = [
+  { value: 'default', label: 'Default (2R−G−B)' },
+  { value: 'redOnly', label: 'Red only' },
+  { value: 'greenOnly', label: 'Green only' },
+  { value: '2xG-R-B', label: '2×G−R−B' },
+];
 
 interface SignalCombinationSelectorProps {
   value: SignalCombinationMode;
@@ -21,7 +23,7 @@ export default function SignalCombinationSelector({
     <div className="mt-2">
       <label
         htmlFor="signal-combination"
-        className="block text-sm font-medium text-gray-700"
+        className="block font-semibold text-gray-700"
       >
         Signal combination
       </label>
@@ -29,10 +31,10 @@ export default function SignalCombinationSelector({
         id="signal-combination"
         value={value}
         onChange={(e) => onChange(e.target.value as SignalCombinationMode)}
-        className="mt-1 block w-full rounded border border-gray-300 px-3 py-2 text-sm focus:border-cyan-500 focus:outline-none focus:ring-1 focus:ring-cyan-500"
+        className="mt-1 block w-full rounded border border-gray-300 bg-white px-3 py-2 text-sm text-gray-600 focus:border-gray-600 focus:outline-none focus:ring-1 focus:ring-red-600"
       >
         {SIGNAL_COMBINATION_OPTIONS.map((opt) => (
-          <option key={opt.value} value={opt.value}>
+          <option key={opt.value} value={opt.value} className="text-red-600">
             {opt.label}
           </option>
         ))}

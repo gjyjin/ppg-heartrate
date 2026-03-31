@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# PPG Heart-Rate Monitor
 
-## Getting Started
+A web application for real-time PPG heart-rate monitoring, signal quality assessment, and machine learning inference.
+The system combines a **Next.js frontend** with a **Flask backend**, enabling data collection, model training, and deployment.
 
-First, run the development server:
+---
 
+## Prerequisites
+Before you begin, ensure you have the following installed:
+
+- Node.js v18 or higher
+- npm (which comes with Node.js)
+- Python v3.9 or higher
+- pip (Python package manager)
+- Git (for cloning the repository)
+
+---
+
+## Local Setup
+### Backend
+1. Navigate to the backend folder 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+cd backend
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Install dependencies
+```bash
+pip install -r requirements.txt
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. Start the Flask server
+```bash
+python -m flask --app app run --port 5000
+```
+The backend will be available at http://127.0.0.1:5000
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### Frontend
+1. Create .env.local in the frontend root with the FLASK_URL previously generated (FLASK_URL=http://127.0.0.1:5000)
 
-## Learn More
+2. Install dependencies
+npm install 
 
-To learn more about Next.js, take a look at the following resources:
+3. Run the development server:
+npm run dev
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+4. Open the app in your browser at http://localhost:3000
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Training Workflow
+1. Collect labeled segments (good/bad)
+Use the UI to mark segements as **good** or **bad**
+2. Download labeled data
+Click "**Download labeled_records.json**" in the UI, This file contains your labeled segments.
+3. Save to backend
+Move the file to backend/labeled_records.json
+4. Train the model
+Run: 
+```bash
+cd backend 
+python train_quality_model.py
+```
+5. Upload model and scaler 
+Use the app's upload feature to lead the trained model and scaler into the frontend for inference.
 
-## Deploy on Vercel
+## Deployment
+### Frontend: Use Vercel. 
+Steps:
+1. Push your frontend code to GitHub.
+2. Connect the repo to Vercel.
+3. Set environment variable ```FLASK_URL``` to your backend's public URL.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### Backend: Use PythonAnywhere. 
+Steps:
+1. Upload backend code to PythonAnywhere.
+2. Configure a Flask app with ```app.py```.
+3. Ensure ```labeled_records.json``` and trained models are accessible.

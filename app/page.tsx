@@ -4,6 +4,8 @@ import SimpleCard from './components/SimpleCard';
 import ChartComponent from './components/ChartComponent';
 import { useState, useEffect, useRef } from 'react';
 import usePPGFromSamples from './hooks/usePPGFromSamples';
+import React from 'react';
+import { FaHeart, FaCamera, FaHeartbeat, FaFileUpload, FaSave, FaDownload, FaDesktop, FaDatabase, FaSignal } from 'react-icons/fa';
 import {
   computePPGFromRGB,
   SAMPLES_TO_KEEP,
@@ -33,6 +35,14 @@ export default function Home() {
     confidence: number;
     message?: string;
   } | null>(null);
+
+  /* Addition for Additional work 1 and 2: new state and refs */
+  const [labeledSegments, setLabeledSegments] = useState<{ ppgData: number[]; label: string }[]>([]);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+
+  const modelInputRef = useRef<HTMLInputElement>(null);
+  const scalerInputRef = useRef<HTMLInputElement>(null);
+  /* Addition END*/
 
   const samplesRef = useRef<number[]>([]);
   useEffect(() => {
@@ -150,6 +160,37 @@ export default function Home() {
     setApiResponse(data);
   }
 
+  /* Additional work 1: new handlers*/
+  function downloadLabeledJson() {
+    if (labeledSegments.length === 0) return;
+    const json = JSON.stringify(labeledSegments, null, 2);
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'labeled_records.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+  /* Additional work 1 END*/
+
+  /* Additional work 2: new handler */
+  async function handleUploadModel(modelFile: File | null, scalerFile: File | null) {
+    if (!modelFile || !scalerFile) { setUploadStatus('Select both model and scaler files'); return; }
+    setUploadStatus(null);
+    try {
+      const toBase64 = (f: File) => f.arrayBuffer().then((buf) => btoa(String.fromCharCode(...new Uint8Array(buf))));
+      const model = await toBase64(modelFile);
+      const scaler = await toBase64(scalerFile);
+      const res = await fetch('/api/upload-model', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ model, scaler }) });
+      const data = await res.json();
+      setUploadStatus(res.ok && data.success ? 'Model uploaded' : (data.error || 'Upload failed'));
+    } catch {
+      setUploadStatus('Upload failed');
+    }
+  }
+  /* Additional work 2: END */
+
   useEffect(() => {
     const video = videoRef.current;
     const c = canvasRef.current;
@@ -207,17 +248,26 @@ export default function Home() {
   }, [isRecording, signalCombination]);
 
   return (
-    <main className="p-8">
-      <h1 className="text-xl font-bold mb-4">Canvas sampling and POST</h1>
-
-      <div className="mb-4">
-        <h2 className="text-lg font-semibold mb-2">Camera</h2>
-        <div className="w-96 max-w-full border border-gray-400 bg-black min-h-[240px] flex items-center justify-center overflow-hidden rounded">
+    <main className="min-h-screen bg-white p-6">
+      <div className="flex justify-center mb-6">
+        <div className="bg-red-50 shadow-md rounded-lg p-4 flex itens-center justify-center">
+          <FaHeart className="h-10 w-10 text-red-600" />
+        </div>
+      </div>
+      <h1 className="text-3xl font-bold text-gray-700 text-center mb-4">PPG Heart-Rate Monitor</h1>
+    
+    <div className="mt-4 flex flex-col md:flex-row gap-4">
+      <div className="md:w-1/2 bg-red-50 shadow-md rounded-lg p-4">
+        <h2 className="text-xl font-semibold text-gray-700 mb-2 flex items-center gap-2">
+          <FaCamera className="h-5 w-5 text-red-700"/>
+          Camera</h2>
+        <p className="text-sm text-gray-600 mb-4">Place your finger over the camera to measure heart rate, HRV, and signal quality.</p>
+        <div className="w-full border border-red-200 bg-black min-h-[400px] flex items-center justify-center overflow-hidden rounded-lg">
           <video ref={videoRef} autoPlay muted playsInline className="hidden" />
           {isRecording ? (
             <canvas
               ref={canvasRef}
-              className="w-full h-full min-h-[240px] object-contain"
+              className="w-full h-full min-h-[400px] object-contain"
             />
           ) : (
             <span className="text-gray-500 text-sm">
@@ -225,10 +275,10 @@ export default function Home() {
             </span>
           )}
         </div>
-        <div className="mt-2">
+        <div className="flex items-center justify-center mt-4">
           <button
             onClick={() => setIsRecording((r) => !r)}
-            className="px-4 py-2 bg-green-500 text-white rounded"
+            className="px-4 py-2 bg-gray-600 hover:bg-grayl-700 text-white rounded-lg font-bold"
           >
             {isRecording ? 'Stop recording' : 'Start recording'}
           </button>
@@ -236,7 +286,11 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="mt-4">
+      <div className="md:w-1/2 bg-red-50 shadow-md rounded-lg p-4">
+        <h2 className='text-xl font-semibold text-gray-700 mb-2 flex items-center gap-2'> 
+          <FaHeartbeat className="h-5 w-5 text-red-700"/>
+          PPG Waveform & Signal Combination</h2>
+
         <ChartComponent
           ppgData={samples.slice(-SAMPLES_TO_KEEP)}
           valleys={valleys}
@@ -245,7 +299,7 @@ export default function Home() {
           value={signalCombination}
           onChange={setSignalCombination}
         />
-        <div className="mt-2 flex flex-wrap gap-4">
+        <div className="mt-2 flex gap-3 mb-4">
           <SimpleCard
             title="Heart rate"
             value={heartRate.bpm > 0 ? `${heartRate.bpm} bpm` : '--'}
@@ -262,48 +316,67 @@ export default function Home() {
             title="HRV"
             value={hrv.sdnn > 0 ? `${hrv.sdnn} ms` : '--'}
           />
-        </div>
-      </div>
-      <div className="mt-4 flex flex-wrap gap-4">
-        <SimpleCard
+
+          <SimpleCard
           title="Current PPG"
           value={samples[samples.length - 1]?.toFixed(1) ?? '-'}
-        />
-        <SimpleCard
-          title="Last 20"
-          value={
-            samples
-              .slice(-20)
-              .map((s) => s.toFixed(0))
-              .join(', ') || '-'
-          }
-        />
-      </div>
+        /></div>
+      
+        <div className="w-full">
+          <SimpleCard
+            title="Last 20"
+            value={
+              samples
+                .slice(-20)
+                .map((s) => s.toFixed(0))
+                .join(', ') || '-'
+            }
+          /> 
+        </div>
+      </div>    
+    </div>
       <div className="mt-4 flex flex-wrap gap-4">
+      </div>
+    
+    {/* system actions */}
+      <div className="mt-6 bg-red-50 shadow-md rounded-lg p-4">
+        <h3 className="font-bold text-xl text-gray-700 mb-2 flex items-center gap-2">
+          <FaDesktop className="h-5 w-5 text-red-700"/>
+          System actions</h3>
+        <p className="text-sm text-gray-600 mb-4">
+          Use these controls to verify backend connectivity and save your surrent session data.
+        </p>
+
+        <div className="flex flex-wrap gap-4">
           <button
             onClick={checkBackend}
-            className="px-4 py-2 bg-gray-500 text-white rounded"
+            className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-bold"
           >
             Check backend
           </button>
           <button
             onClick={saveRecord}
-            className="px-4 py-2 bg-green-500 text-white rounded"
+            className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg font-bold"
           >
+            <FaSave className="h-5 w-5"/>
             Save record
           </button>
+          </div>
         </div>
-        {backendStatus && <p className="mt-2 text-sm">{backendStatus}</p>}
-        {saveStatus && <p className="mt-2 text-sm">{saveStatus}</p>}
-
-        <div className="mt-4 border-t pt-4">
-          <h3 className="font-medium mb-2">Collect labeled data (for ML)</h3>
+        {backendStatus && <p className="mt-2 text-sm text-red-800">{backendStatus}</p>}
+        {saveStatus && <p className="mt-2 text-sm text-red-800">{saveStatus}</p>}
+      
+      <div className="mt-6 flex flex-col md:flex-row gap-4">
+        <div className="md:w-1/2 bg-red-50 shadow-md rounded-lg p-4">
+          <h3 className="font-bold text-xl text-gray-700 mb-2 flex items-center gap-2">
+            <FaDatabase className="h-5 w-5 text-red-700"/>
+            Collect labeled data for Machine Learning</h3>
           <p className="text-sm text-gray-600 mb-2">
             Choose a label, watch the signal until it matches, then click Send to
             save this segment.
           </p>
           <div className="flex items-center gap-4 mb-2">
-            <label className="flex items-center gap-2">
+            <label className="flex items-center gap-2 text-gray-700 font-semibold">
               <input
                 type="radio"
                 name="segmentLabel"
@@ -312,7 +385,7 @@ export default function Home() {
               />
               Good
             </label>
-            <label className="flex items-center gap-2">
+            <label className="flex items-center gap-2 text-gray-700 font-semibold">
               <input
                 type="radio"
                 name="segmentLabel"
@@ -322,26 +395,100 @@ export default function Home() {
               Bad
             </label>
           </div>
+        <div className="mt-4 flex flex-wrap gap-4">
           <button
             onClick={sendLabeledSegment}
-            className="px-4 py-2 bg-amber-500 text-white rounded"
-          >
-            Send labeled segment
+            className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-bold">
+              Send labeled segment  {/* Assignment: Add "Download labeled_records.json" button here (Additional Work 1). */}
           </button>
+
           {segmentStatus && <p className="mt-2 text-sm">{segmentStatus}</p>}
-          {/* Assignment: Add "Download labeled_records.json" button here (Additional Work 1). */}
+          
+          <button
+            onClick={downloadLabeledJson}
+            className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg font-bold"
+            disabled={labeledSegments.length === 0}
+          >
+            <FaDownload className="h-5 w-5"/>
+            Download labeled_records.json
+          </button>
         </div>
+      </div>
 
         {/* Assignment: Add Upload model and scaler UI here (Additional Work 2). */}
-        <div className="mt-4 border-t pt-4">
-          <h3 className="font-medium mb-2">Signal quality (ML inference)</h3>
+        <div className="md:w-1/2 bg-red-50 shadow-md rounded-lg p-4">
+          <h3 className="font-bold text-xl text-gray-700 mb-2 flex items-center gap-2">
+            <FaSignal className="h-5 w-5 text-red-700"/>
+            ML-based Signal quality</h3>
+          
           <p className="text-sm text-gray-600 mb-2">
-            Quality updates continuously while recording (when enough samples are
-            available).
+            Upload your trained model and scaler files to run inference on signal quality.
           </p>
+
+          {/* model file box*/}
+          <div className="mb-4">
+            <label 
+              htmlFor="model-upload"
+              className="cursor-pointer inline-flex px-4 py-2 bg-gray-400 hover:bg-gray-700 text-white rounded-lg font-bold flex items-center gap-2">
+                <FaFileUpload className="h-4 w-4" />
+                Upload Model file</label>
+            <input
+              id="model-upload"
+              type="file"
+              accept=".joblib"
+              className="hidden"
+            />
+            <span className="ml-4 text-sm text-gray-600">
+              {modelInputRef.current?.files?.[0]
+              ? modelInputRef.current.files[0].name
+              : 'Not selected'}
+            </span>
+          </div>
+          
+          {/* scaler file box*/}
+          <div className="mb-6">
+            <label
+              htmlFor="scaler-upload"
+              className="cursor-pointer inline-flex px-4 py-2 bg-gray-400 hover:bg-gray-700 text-white rounded-lg font-bold flex items-center gap-2">
+                <FaFileUpload className="h-4 w-4" />
+                Upload Scaler file</label>
+            <input
+              id="scaler-upload"
+              type="file"
+              accept=".joblib"
+              className="hidden"
+            />
+            <span className="ml-4 text-sm text-gray-600">
+              {scalerInputRef.current?.files?.[0]
+              ? scalerInputRef.current.files[0].name
+              : 'Not selected'}
+            </span>
+          </div>
+
+          {/* upload button*/}
+          <button
+            onClick={() =>
+              handleUploadModel(
+                modelInputRef.current?.files?.[0] ?? null,
+                scalerInputRef.current?.files?.[0] ?? null
+              )
+            }
+            className="px-4 py-2 bg-gray-600 hover:bg-gray-700 text-white rounded-lg font-bold disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={
+              !modelInputRef.current?.files?.[0] &&
+              !scalerInputRef.current?.files?.[0]
+            }
+          > 
+            Upload model and scaler
+          </button>
+
+          {uploadStatus && <p className="mt-2 text-sm">{uploadStatus}</p>}
+        </div>
+      </div>
+
           <div className="mt-2 text-sm">
             {inferenceResult?.message && (
-              <p className="text-gray-600">{inferenceResult.message}</p>
+              <p className="text-red-600">{inferenceResult.message}</p>
             )}
             {inferenceResult?.label ? (
               <p>
@@ -350,15 +497,12 @@ export default function Home() {
                   ` (${(inferenceResult.confidence * 100).toFixed(0)}% confidence)`}
               </p>
             ) : (
-              <p className="text-gray-500">
+              <p className="text-red-600">
                 {isRecording && samples.length < MIN_SAMPLES_FOR_DETECTION
                   ? 'Collecting samples…'
-                  : !isRecording
-                    ? 'Start recording for quality inference'
                     : '--'}
               </p>
             )}
-          </div>
         </div>
       </main>
 

@@ -39,10 +39,10 @@ export default function ChartComponent({
       {
         label: 'PPG Signal',
         data: ppgData,
-        borderColor: 'rgb(75, 192, 192)',
+        borderColor: 'rgb(220, 38, 38)',
         tension: 0.4,
         fill: true,
-        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+        backgroundColor: 'rgba(220, 38, 38, 0.2)',
         pointRadius: 0,
       },
       {
@@ -71,7 +71,7 @@ export default function ChartComponent({
 
   return (
     <div className="bg-white p-4 rounded-lg shadow-md">
-      <h2 className="text-lg font-semibold mb-2">PPG Signal</h2>
+      <h2 className="text-lg font-semibold text-gray-700 mb-2">PPG Signal</h2>
       <div className="h-[300px] min-h-[200px]">
         {hasData ? (
           <Line data={chartData} options={chartOptions} />

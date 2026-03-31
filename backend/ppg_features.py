@@ -17,8 +17,21 @@ def extract_ppg_features(signal):
     zero_crossings = np.sum(np.abs(np.diff(np.sign(diff)))) // 2
     rms = np.sqrt(np.mean(np.square(arr)))
     peak_to_peak = signal_range
+
+    # Additional work: modified feature extraction and ML method
+    fft_vals = np.fft.rfft(arr)
+    fft_power = np.abs(fft_vals)**2
+    spectral_mean = np.mean(fft_power)
+    dominant_freq_bin = np.argmax(fft_power)
+
+    autocorr = np.correlate(arr - mean, arr - mean, mode='full')
+    autocorr = autocorr[autocorr.size // 2:]
+    autocorr_lag1 = autocorr[1] if len(autocorr) > 1 else 0
+
     return np.array([
         mean, std, skewness, kurtosis,
         signal_range, zero_crossings,
-        rms, peak_to_peak
+        rms, peak_to_peak,
+        spectral_mean, dominant_freq_bin,
+        autocorr_lag1, np.max(autocorr)
     ], dtype=float)

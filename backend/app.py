@@ -6,6 +6,8 @@ import numpy as np
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 
+import base64, io, joblib
+
 from ppg_features import extract_ppg_features
 
 app = Flask(__name__)
@@ -106,6 +108,22 @@ def save_labeled_segment():
     except Exception as e:
         return jsonify({"success": False, "error": str(e)}), 400
 
+@app.route('/upload-model', methods=['POST'])
+def upload_model():
+    global QUALITY_MODEL, QUALITY_SCALER
+    try:
+        body = request.get_json()
+        if not body or "model" not in body or "scaler" not in body:
+            return jsonify({"success": False, "error": "Missing model or scaler"}), 400
+        model_bytes = base64.b64decode(body["model"])
+        scaler_bytes = base64.b64decode(body["scaler"])
+
+        QUALITY_MODEL = joblib.load(io.BytesIO(model_bytes))
+        QUALITY_SCALER = joblib.load(io.BytesIO(scaler_bytes))
+
+        return jsonify({"success": True, "message": "Model and scaler uploaded"})
+    except Exception as e:
+        return jsonify({"success": False, "error": str(e)}), 500
 
 @app.route('/infer-quality', methods=['POST'])
 def infer_quality():
@@ -118,7 +136,10 @@ def infer_quality():
             return jsonify(
                 {"error": "ppgData must be an array with at least 10 points"}
             ), 400
-        load_quality_model()
+        
+        if QUALITY_MODEL is None or QUALITY_SCALER is None:
+            load_quality_model()
+            
         if QUALITY_MODEL is None or QUALITY_SCALER is None:
             return jsonify({
                 "label": None,
